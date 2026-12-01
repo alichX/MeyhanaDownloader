@@ -5,6 +5,8 @@ from pathlib import Path
 
 import yt_dlp
 
+from modules.files_manager import save_to_history
+
 infoList = {}
 
 
@@ -89,11 +91,16 @@ async def get_video_info(urls: list, format):
             with yt_dlp.YoutubeDL(config(format)) as ydl:
                 info_result = ydl.extract_info(url, download=False)
 
-                infoList[str(url)] = [info_result.get('title'), info_result.get('thumbnail'), info_result.get('uploader'), info_result.get('duration')]
+                infoList[str(url)] = {
+                    "title": info_result.get('title'),
+                    "thumbnail": info_result.get('thumbnail'),
+                    "uploader": info_result.get('uploader'),
+                    "duration": info_result.get('duration')
+                }
         except Exception as e:
             print(f"Ошибка при получении инфо: {e}")
             pass
-    print(len(infoList))
+
 
     return infoList
 
@@ -101,10 +108,12 @@ async def get_video_info(urls: list, format):
 def download_video(format, emit):
     barCount = [0, len(infoList)]
     for url in list(infoList.keys()):
+        print(infoList[url])
         try:
             barCount[0] += 1
             with yt_dlp.YoutubeDL(config(format)) as ydl:
                 ydl.extract_info(url, download=True)
+            save_to_history(url, infoList[url])
             emit(barCount[0]/barCount[1])
         except Exception as e:
             print(f"Ошибка при скачивании: {e}")

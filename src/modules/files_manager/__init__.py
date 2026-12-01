@@ -1,1 +1,1 @@
-from .usb_manager import find_usb_drivers
+from .history_manager import save_to_history, load_history

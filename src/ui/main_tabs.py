@@ -9,10 +9,13 @@ class MainTabs:
         self.colors = colors
         self.convert_tab = ConvertTab(page, colors, theme_selected)
         self.history_tab = HistoryTab(page, colors, theme_selected)
+        self.settings_tab = ft.Container()
 
     def build(self) -> ft.Tabs:
         return ft.Tabs(
-            length=2,
+            on_change=lambda e: self.page.update(),
+            selected_index=1,
+            length=3,
             expand=True,
             content=ft.Column(
                 controls=[
@@ -28,8 +31,9 @@ class MainTabs:
                                         border_side=ft.BorderSide(2, self.colors["border"]),
                                     ),
                                     tabs=[
+                                        ft.Tab(label="История"),
                                         ft.Tab(label="Конвертировать"),
-                                        ft.Tab(label="История")
+                                        ft.Tab(label="Настройки")
                                     ],
                                 )
                             ],
@@ -39,11 +43,9 @@ class MainTabs:
                     ft.TabBarView(
                         expand=True,
                         controls=[
-                            # 1. Вкладка Конвертировать (берем из ConvertTab)
+                            self.history_tab.build(),
                             self.convert_tab.build(),
-
-                            # 2. Вкладка История (берем из HistoryTab)
-                            self.history_tab.build()
+                            self.settings_tab
                         ],
                     ),
                 ]

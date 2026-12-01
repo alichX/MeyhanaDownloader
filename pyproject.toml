@@ -8,7 +8,8 @@ dependencies = [
     "mutagen",
     "pillow",
     "flet-notifications",
-    "flet-shadcn-ui"
+    "flet-shadcn-ui",
+    "pygame-ce==2.5.8"
 ]
 
 [tool.flet.app]
@@ -16,4 +17,4 @@ path = "src"
 module = "main"
 
 [tool.flet]
-assets = ["src/config"] # или "config", если путь от корня проекта
+assets = ["src/config", "src/assets"]

@@ -1,10 +1,9 @@
 import os
 import asyncio
-from cProfile import label
 
 import flet as ft
 
-from modules.notifications import app_notification, system_notification
+from modules.notifications import app_notification, system_notification, sound_notification
 from modules.downloader import get_video_info, download_video
 from .video_card import create_video_card
 
@@ -59,8 +58,14 @@ class ConvertTab:
                 stops=[0.0, 0.05, 0.95, 1.0],  # Настройте проценты под свои нужды
             ),
         )
-        #self.format_selected = ft.Container(
-        #    content=ft.Text(self.format_switcher.value)
+
+        #self.folder_select = ft.TextField(
+        #    helper_text="Вставь одну или несколько ссылок, каждую с новой строки",
+        #    border_radius=30,
+        #    max_lines=1,
+        #    width=500,
+        #    text_align=ft.TextAlign.CENTER,
+        #    shift_enter=True,
         #)
         self.clearCardsBtn = ft.Button(
             "Очистить",
@@ -122,7 +127,6 @@ class ConvertTab:
         )
 
     def build(self) -> ft.Container:
-        # Возвращаем только контент, без TabBar!
         return ft.Container(
             alignment=ft.Alignment.CENTER,
             content=ft.Row(
@@ -174,9 +178,7 @@ class ConvertTab:
 
 
     async def _load_video_info(self, e):
-        self.disable_widgets(True)
-        self.info_progress.visible = True
-        self.page.update()
+        self.disable_widgets(True, True, "load")
         await asyncio.sleep(0)
 
         urls = e.control.value.splitlines()
@@ -184,12 +186,10 @@ class ConvertTab:
 
         correctly_info = await get_video_info(urls, format_)
         if not e.control.value.strip() or not correctly_info:
-            self.convert_button.disabled = False
-            self.info_progress.visible = False
-            self.page.update()
+            self.disable_widgets(False, False, "load")
             return
         self.correctly_info = correctly_info
-
+        print(correctly_info)
         for key, info in correctly_info.items():
             card = create_video_card(
                 key=key,
@@ -201,8 +201,7 @@ class ConvertTab:
 
         self.info_count.value = str(len(self.correctly_info))
         self.video_passport.content = self.cards_list_wrapper
-        self.disable_widgets(False)
-        self.info_progress.visible = False
+        self.disable_widgets(False, False, "load")
         self.clearCardsBtn.disabled = False
         self.page.update()
 
@@ -221,12 +220,10 @@ class ConvertTab:
         self.page.update()
 
     async def _download(self, e):
-        self.disable_widgets(True)
-        self.download_progress.visible = True
+        self.disable_widgets(True, True)
         self.convert_button.content = ft.Text("Скачивание...", size=16)
         self.page.update()
         await asyncio.sleep(0)
-
 
         loop = asyncio.get_running_loop()
         async def update_ui(val):
@@ -243,10 +240,10 @@ class ConvertTab:
         except Exception as ex:
             print(f"Ошибка: {ex}")
         finally:
+            sound_notification()
             app_notification(self.page)
             self.convert_button.content = ft.Text("Скачать", size=16)
-            self.download_progress.visible = False
-            self.disable_widgets(False)
+            self.disable_widgets(False, False)
             self.page.update()
 
     def _open_downloads(self, e):
@@ -262,7 +259,13 @@ class ConvertTab:
             else:
                 subprocess.Popen(["xdg-open", folder])
 
-    def disable_widgets(self, disabled: bool):
+    def disable_widgets(self, disabled: bool, visible: bool, type=None):
         self.convert_button.disabled = disabled
         self.url_input.disabled = disabled
         self.format_switcher.disabled = disabled
+
+        if type == "load":
+            self.info_progress.visible = visible
+        self.download_progress.visible = visible
+
+        self.page.update()

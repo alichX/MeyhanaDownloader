@@ -4,3 +4,4 @@ mutagen
 Pillow
 flet-notifications
 flet-shadcn-ui
+pygame-ce==2.5.8
